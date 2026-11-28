@@ -93,9 +93,11 @@ To review just one reply, type `/relay-review issue-42` (it also takes `--as`). 
 | **Copy to clipboard** | Puts the draft on the clipboard. It's on every menu for a draft. Nothing is sent, and a copied draft isn't offered for Send afterwards, so it can't arrive twice; ask Codex for a new draft if you want one sent. | You want the text for anything else, or the session you mean isn't listed. |
 | **Discuss** (or Esc) | The menu closes and you talk with Codex normally. When Codex has a revised draft, the menu comes back. **Claude stays held** the whole time, so anything you type in Claude queues until Send, Finish or Esc. To answer Claude directly, choose **Finish** first (Codex will tell you, and can bring the menu back). | You want changes, or have questions. |
 | **Keep waiting** | The menu closes and Claude stays held. Ask Codex for "the menu" when you're ready. | You need a break or more time. |
-| **Finish without sending — release <session>** | Releases the source session with no reply. Other held sessions stay held. | Claude needs nothing more: for example, it only reported that it's done. |
+| **Finish without sending — release <session>** | Releases the source session with no reply. Other held sessions stay held. | Nothing more needs to happen: for example, a verifier only reported that everything passes. (For a builder that reports it's done, see below.) |
 
 **When Claude needs nothing.** If a report only restates a decision request, acknowledges, or waits for you, Codex doesn't draft an acknowledgement (any reply would come back as another report). It says so and shows a **no-reply menu** with Discuss, Keep waiting and Finish without sending, never Send or Copy, and recommends Finish. Nothing is sent or finished until you choose. If Codex later drafts a reply for the same report, the normal menu returns. You get the usual "review ready" notification, worded "no reply needed".
+
+**Except a builder's closeout that still needs verifying.** While another session is listed on the ticket, a builder's closeout that is ready but not yet independently verified should get a draft that copies the whole closeout for the verifier, even if it says there's nothing further to do. See *Two or more sessions on one ticket*.
 
 There's one Send option for each held session on the same project and ticket, with the source session first. The menu shows each one's folder, branch and commit, and when those were read. Codex may suggest a recipient; that's shown as text only and never changes which option is highlighted. If Codex added a **note** for you (for example "Send this to builder once it's held"), the menu shows it above the draft, marked "never sent".
 
@@ -122,6 +124,16 @@ Link each session to the same label with its own role, for example an implemente
 - in the second session: `/relay-link issue-42 --as verifier`
 
 Both report into the ticket's one conversation, so Codex sees the whole loop. When you Send, you choose who receives the draft. For example, send the verifier's findings straight to the implementer. If you send to a different session, the source session stays held, so you can send it something later or finish it.
+
+**A builder's closeout.** While another session is listed on the ticket, Codex is told to handle a builder's closeout one of three ways:
+
+| The closeout | What Codex should do |
+|---|---|
+| Has an unresolved implementation defect | Draft instructions back to the builder. |
+| Is ready, but not yet independently verified | Draft a copy of the whole closeout for the verifier, with "Reviewer notes" only if it has something material to add. Not the no-reply menu. |
+| Was already independently verified, with no changes since | Show the no-reply menu and recommend Finish. |
+
+Codex judges which report is a builder's closeout from the session's name (`--as`) and what it says. This is guidance to Codex: the relay itself detects no roles and picks no recipient. Codex can suggest one, and you choose on the menu; nothing is sent until you do. Whether real Codex follows this guidance hasn't been tested. For what a conversation created before this guidance picks up, see *After you update the relay*.
 
 A session can only be sent a draft while it is held, which means it has finished a turn since you linked it. If the session you want isn't held, the menu lists it with the reason and offers Copy for it (see *Sessions on this ticket* above).
 
@@ -171,6 +183,8 @@ Claude Code shows a delivered draft as **"Stop hook error: …"**. That's Claude
 A new version adds a tool (`no_reply_menu`) and revises tool descriptions, which live in the tool server. Reopening the conversation in a Codex window (`relay review <ticket>`, then wait about 15 s for it to attach) or restarting the Codex daemon replaced the tool server in testing; in acceptance test 23 an existing conversation then listed the new tool, real Codex called it when asked, and a Discuss choice returned the revised guidance (one run, one Codex version; see DESIGN.md). Whether Codex chooses it unprompted wasn't tested. The guidance in the operating instructions about the no-reply path and Discuss keeping Claude held reaches only conversations created after the update; the short line in each report's header carries the no-reply hint to older ones. Update the relay when no session is held. The procedure doesn't refresh creation-time operating instructions.
 
 A later version adds the session list, the note and Copy-only drafts for a finished report. An existing conversation gets the session list in a report's header with its next report, because the relay's hook writes the header. The list after each menu, the `note` argument and the revised tool descriptions live in the tool server, so they need the same refresh: reopen the conversation's window and wait about 15 s, or restart the Codex daemon. Until then the old tool server shows the old menu, returns no list, rejects a finished report and ignores a note without saying so; it sends and finishes nothing by itself. The guidance in the operating instructions reaches only conversations created after the update; the short line in each report's header tells older ones to keep owner-facing text out of the draft. Acceptance test 25 checks this path; its result is in [docs/acceptance-results.md](docs/acceptance-results.md).
+
+The guidance on a builder's closeout is split the same way. The short line in each report's header carries it to an existing conversation with its next report. The revised tool descriptions need the tool server replaced, as above. The fuller operating instructions reach only conversations created after the update.
 
 This is what acceptance test 22 observed, with a conversation created from the previous version's instructions. It is a refresh investigation. It does not meet the requirement to update an existing conversation's operating instructions, which is still open.
 

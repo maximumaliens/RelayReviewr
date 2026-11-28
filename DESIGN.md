@@ -226,7 +226,7 @@ Run against `a5ad321` in the isolated environment, with the development Codex da
 
 ## Reviewer drafts for isolated sessions (#2, 2026-11-09)
 
-Problem: when one session's report was meant for another, Codex wrote its own summary and lost detail (file paths, commands, required procedures, the sender's claims), or relied on a relay number the recipient had never seen. The relay stays generic: no role detection and no routing.
+Problem: when one session's report was meant for another, Codex wrote its own summary and lost detail (file paths, commands, required procedures, the sender's claims), or relied on a relay number the recipient had never seen. The relay stays generic: no role detection and no routing. (Clarified by #20: the relay detects no roles and routes nothing, while the reviewer may suggest a recipient and the owner chooses delivery.)
 
 - **Isolation is stated.** Sessions have separate histories, so a delivered instruction must stand alone: exact files and commands, no dependence on `H`/`D` numbers or unseen reports. Identifiers stay valid in tool calls and owner discussion, and one inside copied text is acceptable. The guidance is in the operating instructions, the `propose_reply` description and the per-hand-off line.
 - **Builder to verifier:** forward the whole closeout unchanged (corrective-round returns included), never a summary or Codex's own verification instructions; a material correction goes under "Reviewer notes" in the additions; with nothing to add, the closeout alone.
@@ -240,7 +240,7 @@ Problem: when one session's report was meant for another, Codex wrote its own su
 - **Menu.** A provenance line, shown as metadata and never in the delivered text, says which lines were copied from which report and session and how many characters the additions have. A draft that fits the inline limits is shown exactly. A longer copied draft gets a marked preview (the first 15 lines of the copied part, then the additions up to `menu_additions_chars`, default 1500), each cut saying so. The exact file is always named. A long free-text draft keeps its old preview.
 - **Codex's schema for `copy`** [tested for `"all"`]: `copy` is declared as `anyOf` a string enum or an array. In acceptance test 21 Codex called `propose_reply` with `copy: "all"` and `additions`. The selection-list form was not tried live; the server validates either way.
 - **Refreshing existing conversations** (acceptance test 22, a refresh investigation): operating instructions are passed only at `thread/start`. [tested] The conversation's recorded developer messages never gained the new section after a next turn, a reopened window or a daemon restart. [tested] The tool server process was kept across a next turn, and replaced by reopening the conversation in a window (after a 15 s wait for it to attach) and by a daemon restart; Codex's answers about its tool list matched the new process, but they are model-reported, and one earlier run's probe made straight after the window opened still showed the old list. This is one Codex version and a few runs. **Still open:** updating an existing conversation's operating instructions has no tested route, and the relay doesn't pass `developerInstructions` on resume (out of scope here), so issue #2's refresh requirement is unresolved, not met. [unverified] The short guidance in the per-hand-off line reaches existing conversations when a report is filed; its effect on what they do has not been tested.
-- **Out of scope:** copying from other, older or several reports; role detection or routing; sending without the menu choice; relay-inserted headings; passing `developerInstructions` on `thread/resume` or `config/mcpServer/reload`; showing unlimited additions in the menu.
+- **Out of scope:** copying from other, older or several reports; role detection or routing by the relay (the reviewer may suggest a recipient and the owner chooses delivery, #20); sending without the menu choice; relay-inserted headings; passing `developerInstructions` on `thread/resume` or `config/mcpServer/reload`; showing unlimited additions in the menu.
 
 ## One-off review: which reply, and the session's own link (#5, 2026-11-10)
 
@@ -378,6 +378,23 @@ Acceptance tests 26–28, run against `597c914` in the isolated environment (`re
 - **`/permissions` → Read Only as a by-hand fix** was not tested, so the README doesn't offer it. The tested routes are the relay's own.
 - **Sub-threads the reviewer spawns** follow their parent's sandbox [tested at triage, read from session files]; nothing separate was built.
 - **One pair of Codex versions.** If a later Codex stops honouring the request, the relay refuses the conversation and doesn't queue into it; it can't make it read-only by another route.
+
+## Builder closeouts go to the verifier (#20, 2026-11-28)
+
+Problem: a builder's closeout that showed no defect got the no-reply menu and a recommendation to Finish, so the verifier hand-off was skipped although a verifier was linked and nothing had been independently verified. The cause is in the instructions: they said how to pass a closeout to a verifier but not when, and every statement of the no-reply rule (#3) asked only whether the reporting session needed an instruction. [source: read in the instruction text; not reproduced with real Codex]
+
+- **Three ways.** When Codex judges that a report is a builder closeout and another session is listed on this ticket:
+  1. an unresolved implementation defect: instructions back to the builder;
+  2. build ready, not yet independently verified: `propose_reply` with `copy: "all"`, "Reviewer notes" in the additions only for something material, and the verifier suggested as `recipient`. Not the no-reply menu, and no recommendation to Finish, even if the closeout asks for nothing;
+  3. already independently verified, with no changes since: the no-reply menu and Finish, even while another session is listed on this ticket.
+- **This amends #3** for outcome 2 only.
+- **Builder closeouts only.** Codex judges that from the session name given with `--as` and from the report's content. A verifier's report, or any other report, is unaffected.
+- **"Another session listed on this ticket"** is any session other than the reporter on the hand-off's "Sessions on this ticket" list, whatever its state. Whether it is held decides only how the draft reaches it: a held session gets Send, any other gets Copy, as before. An unheld verifier still gets the outcome-2 draft.
+- **The relay stays generic.** No code detects roles, picks or restricts a recipient, or sends anything. Codex may suggest a recipient; the owner chooses delivery on the menu, and nothing is sent without that choice.
+- **Where it is said:** the operating instructions (the routing, the exception in step 4 and in *When Claude needs nothing*, and the reworded sentence on roles), the per-hand-off line (a short form, always present and worded as a condition), and the `propose_reply` and `no_reply_menu` descriptions. [tested: unit, wording only]
+- **No behavior change in the store, the menu, Send or Copy.** The change is wording.
+- **Whether Codex follows it** is [unverified]: the optional live check wasn't run.
+- **Existing conversations.** The short form in the header reaches them with their next report. The revised tool descriptions need the tool server replaced (reopen the window and wait 15 s, or restart the daemon). Creation-time operating instructions are not refreshed: #2's limitation, unchanged.
 
 ## Rejected alternatives
 
