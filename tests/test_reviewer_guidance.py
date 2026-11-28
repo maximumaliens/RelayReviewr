@@ -4,11 +4,15 @@ the text the relay supplies; it does not show that an existing Codex conversatio
 import re
 
 from support import RelayCase
-from ccrelay import intake, mcp_server, store
+from ccrelay import claude_hooks, intake, mcp_server, store
+
+
+def tool(name):
+    return next(t for t in mcp_server.TOOLS if t["name"] == name)
 
 
 def propose_reply_tool():
-    return next(t for t in mcp_server.TOOLS if t["name"] == "propose_reply")
+    return tool("propose_reply")
 
 
 class OperatingInstructions(RelayCase):
@@ -44,6 +48,103 @@ class OperatingInstructions(RelayCase):
     def test_stays_generic(self):
         for text in (intake.OPS_INSTRUCTIONS, propose_reply_tool()["description"]):
             self.assertIsNone(re.search(r"\bH\d+\b", text.replace("H<n>", "")), "no concrete relay numbers")
+
+
+class BuilderCloseoutInstructions(RelayCase):
+    """#20: where a builder's closeout goes while another session is listed on this ticket. Wording only: whether
+    Codex follows it isn't shown here."""
+
+    def line_starting(self, start):
+        found = [l for l in intake.OPS_INSTRUCTIONS.splitlines() if l.startswith(start)]
+        self.assertEqual(len(found), 1, start)
+        return found[0]
+
+    def section(self, heading):
+        return intake.OPS_INSTRUCTIONS.split(f"### {heading}\n", 1)[1].split("\n###", 1)[0]
+
+    def test_states_all_three_outcomes(self):
+        self.assertIn("instructions back to the builder", self.line_starting("- Unresolved implementation defect:"))
+        unverified = self.line_starting("- Build ready, not yet independently verified:")
+        for phrase in ('`propose_reply` with `copy: "all"`', "Reviewer notes", "only if there is something material",
+                       "`recipient`", "verifier's name", "even if the closeout says there is nothing further to do",
+                       "don't call `no_reply_menu`", "don't recommend Finish"):
+            self.assertIn(phrase, unverified)
+        self.assertIn("`no_reply_menu`", self.line_starting("- Already independently verified, with no changes since:"))
+
+    def test_keeps_finish_for_an_already_verified_closeout_even_with_another_session_listed(self):
+        line = self.line_starting("- Already independently verified, with no changes since:")
+        self.assertIn("recommend Finish, even while another session is listed on this ticket", line)
+
+    def test_applies_to_builder_closeouts_only_judged_from_name_and_content(self):
+        text = " ".join(intake.OPS_INSTRUCTIONS.split())
+        self.assertIn("a builder closeout is a builder's report that its work is finished", text)
+        self.assertIn("judge that from the session name in the header and from the report's content", text)
+        self.assertIn("any session other than the reporting one", text)
+        self.assertIn("whatever its state", text)
+        self.assertIn("This applies only to builder closeouts", text)
+
+    def test_the_no_reply_rule_states_its_exception_in_both_places(self):
+        for where, text in (("step 4", self.line_starting("4. ")),
+                            ("When Claude needs nothing", self.section("When Claude needs nothing"))):
+            self.assertIn("builder closeout", text, where)
+            self.assertIn("ready but not yet independently verified", text, where)
+            self.assertIn("another session is listed on this ticket", text, where)
+
+    def test_the_reviewer_may_suggest_a_recipient_and_the_owner_chooses(self):
+        text = " ".join(intake.OPS_INSTRUCTIONS.split())
+        self.assertNotIn("You do not detect roles", text)
+        self.assertIn("suggest it with `recipient`", text)
+        self.assertIn("The relay itself detects no roles and routes nothing: the owner chooses the recipient", text)
+
+
+class BuilderCloseoutPerHandoffLine(RelayCase):
+    """#20: the short form on the line that reaches existing conversations. It is worded as a condition and is the
+    same whether or not another session is listed."""
+
+    def header_and_line(self, h):
+        text = intake.handoff_text(h, sessions=claude_hooks.sessions_text(self.db, "thread-1"))
+        return text, next(l for l in text.splitlines() if l.startswith("Reviewer instructions apply"))
+
+    def test_carries_the_short_form_with_and_without_another_session_listed(self):
+        self.conversation()
+        h = store.handoff(self.db, self.handoff())
+        alone, line_alone = self.header_and_line(h)
+        self.handoff(session="9999999999")
+        accompanied, line_accompanied = self.header_and_line(h)
+        session_count = lambda text: len([l for l in text.split("Sessions on this ticket", 1)[1].split("\n\n", 1)[0]
+                                          .splitlines() if l.startswith("- ")])
+        self.assertEqual((session_count(alone), session_count(accompanied)), (1, 2))
+        self.assertEqual(line_alone, line_accompanied)
+        for phrase in (
+                "recommending Finish (except as said next for a builder's closeout)",
+                "A builder's closeout while another session is listed on this ticket:",
+                "with an unresolved defect, draft instructions back to the builder",
+                'if ready but not yet independently verified, copy the whole closeout for the verifier (copy "all"',
+                "not no_reply_menu, even if it asks for nothing",
+                "if already independently verified with no changes since, call no_reply_menu and recommend Finish"):
+            self.assertIn(phrase, line_alone)
+
+
+class BuilderCloseoutToolDescriptions(RelayCase):
+    """#20: both tools that the no-reply rule names carry its exception."""
+
+    def test_propose_reply_carries_the_short_form_and_qualifies_the_no_instruction_rule(self):
+        text = propose_reply_tool()["description"]
+        for phrase in (
+                "call no_reply_menu instead (except as said below for a builder's closeout)",
+                "A builder's closeout while another session is listed on this ticket:",
+                "with an unresolved defect, draft instructions back to the builder",
+                'if ready but not yet independently verified, use copy "all" for the verifier, naming it in `recipient`',
+                "not no_reply_menu, even if it asks for nothing",
+                "if already independently verified with no changes since, call no_reply_menu and recommend Finish"):
+            self.assertIn(phrase, text)
+
+    def test_no_reply_menu_says_it_is_not_for_an_unverified_builder_closeout(self):
+        text = tool("no_reply_menu")["description"]
+        self.assertIn("Not for a builder closeout that is ready but not yet independently verified while another "
+                      "session is listed on this ticket", text)
+        self.assertIn('call propose_reply with copy "all" for the verifier', text)
+        self.assertIsNone(re.search(r"\bH\d+\b", text), "no concrete relay numbers")
 
 
 class ToolDescription(RelayCase):

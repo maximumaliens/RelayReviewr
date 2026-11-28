@@ -4,6 +4,9 @@ Notable changes to the relay. Releases before this file are described on the Git
 
 ## Unreleased
 
+### Fixed
+- **A builder's closeout with no defect no longer reads as "finished" in the reviewer's instructions (#20).** While another session is listed on the ticket, Codex is now told to draft a copy of the whole closeout for the verifier when the build is ready but not yet independently verified, instead of showing the no-reply menu and recommending Finish. A defect still goes back to the builder, and an already verified, unchanged build still gets Finish. This changes wording only: you still choose every delivery on the menu. Whether real Codex follows it hasn't been tested. An existing conversation gets the short form with its next report; reopen its window (and wait about 15 s) or restart the Codex daemon for the revised tool descriptions.
+
 ## v0.2.1 (2026-11-17)
 
 ### Upgrading (do this: it's a security fix)
