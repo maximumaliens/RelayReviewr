@@ -125,7 +125,7 @@ Link each session to the same label with its own role, for example an implemente
 
 Both report into the ticket's one conversation, so Codex sees the whole loop. When you Send, you choose who receives the draft. For example, send the verifier's findings straight to the implementer. If you send to a different session, the source session stays held, so you can send it something later or finish it.
 
-**A builder's closeout.** While another session is listed on the ticket, Codex is told to handle a builder's closeout one of three ways:
+**A builder's closeout** is the report that the work is finished, from the session doing the building (`implementer` above). While another session is listed on the ticket, Codex is told to handle it one of three ways:
 
 | The closeout | What Codex should do |
 |---|---|
@@ -184,13 +184,13 @@ A new version adds a tool (`no_reply_menu`) and revises tool descriptions, which
 
 A later version adds the session list, the note and Copy-only drafts for a finished report. An existing conversation gets the session list in a report's header with its next report, because the relay's hook writes the header. The list after each menu, the `note` argument and the revised tool descriptions live in the tool server, so they need the same refresh: reopen the conversation's window and wait about 15 s, or restart the Codex daemon. Until then the old tool server shows the old menu, returns no list, rejects a finished report and ignores a note without saying so; it sends and finishes nothing by itself. The guidance in the operating instructions reaches only conversations created after the update; the short line in each report's header tells older ones to keep owner-facing text out of the draft. Acceptance test 25 checks this path; its result is in [docs/acceptance-results.md](docs/acceptance-results.md).
 
-The guidance on a builder's closeout is split the same way. The short line in each report's header carries it to an existing conversation with its next report. The revised tool descriptions need the tool server replaced, as above. The fuller operating instructions reach only conversations created after the update.
-
 This is what acceptance test 22 observed, with a conversation created from the previous version's instructions. It is a refresh investigation. It does not meet the requirement to update an existing conversation's operating instructions, which is still open.
 
 - **Tool descriptions and the `propose_reply` schema.** Codex starts the relay's tool server and keeps it. In the test, a next turn left the same server process in place. Reopening the conversation in a Codex window (`relay review <ticket>`) replaced the server process when the test waited 15 s for the window to attach, and so did restarting the Codex daemon. Codex's own answers about its tools then matched the new server (served or hidden). Those answers are model-reported; the process IDs are what was observed. In an earlier run, a probe made immediately after the window opened still showed the old tool list, so give the window time to attach. This was seen on one Codex version, in a handful of runs.
 - **Operating instructions.** They are given to Codex only when the conversation is created. The conversation's recorded developer messages never gained the new section after a next turn, a reopened window or a daemon restart. There is no tested way to update them for an existing conversation. This is **unresolved**: the relay doesn't pass instructions on resume. A new ticket label starts a conversation that gets the current instructions.
 - **The short guidance in each report's header.** The relay's hook writes the header when it files a report, and it now says: give either a draft or a copy, never both, and the delivered text must stand alone. The wording is checked in unit tests. Whether it changes what an existing conversation does, without the full instructions, was not tested.
+
+The later guidance on a builder's closeout reaches an existing conversation in the same two ways. The short line in each report's header carries it with the next report, and the revised tool descriptions need the tool server replaced, as above. The fuller operating instructions reach only conversations created after the update. This wasn't run with real Codex.
 
 ## Notifications
 

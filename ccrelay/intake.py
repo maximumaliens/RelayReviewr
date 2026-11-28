@@ -128,7 +128,7 @@ def handoff_text(h, handover=None, last=None, sessions=""):
         "(draft) or a copy of this report made by the relay (copy, optionally with your additions), never both; "
         "the sessions are isolated, so the delivered text must stand alone, "
         f"passing handoff \"H{h['id']}\". If Claude needs no instruction, don't draft an acknowledgement: "
-        "say so and call no_reply_menu instead, recommending Finish. "
+        "say so and call no_reply_menu instead, recommending Finish (except as said next for a builder's closeout). "
         "A builder's closeout while another session is listed on this ticket: with an unresolved defect, draft "
         "instructions back to the builder; if ready but not yet independently verified, copy the whole closeout for "
         "the verifier (copy \"all\", naming it in recipient), not no_reply_menu, even if it asks for nothing; if "

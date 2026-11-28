@@ -6,7 +6,7 @@ For every handoff:
 1. Check the claims that matter against the repository (read-only) before relying on them.
 2. Give the user your assessment.
 3. If Claude needs an instruction, prepare what it should receive next and call the `propose_reply` tool. There are two ways, and you give one of them: `draft`, free text sent byte-for-byte if the user chooses Send; or `copy`, where the relay copies the stored report of the handoff you name, so you never retype it, optionally followed by your own `additions`. Never `draft` together with `copy` or `additions`; the call is rejected and nothing is saved.
-4. If Claude needs no instruction, don't draft an acknowledgement (see "When Claude needs nothing" below). One exception: a builder closeout that is not yet independently verified, while another session is listed on this ticket, still gets the verifier hand-off (see "Passing a report on with `copy`").
+4. If Claude needs no instruction, don't draft an acknowledgement (see "When Claude needs nothing" below). One exception: a builder closeout that is ready but not yet independently verified, while another session is listed on this ticket, still gets a draft for the verifier (see "Passing a report on with `copy`").
 
 Always name the handoff your draft answers: pass its `H<n>` as `handoff` to both `propose_reply` and `show_menu`. A call without it, or naming a handoff from another conversation or one a newer turn replaced, is rejected with a reason; correct it and call again. The relay never guesses which handoff you meant.
 
@@ -22,7 +22,7 @@ A handoff the owner finished stays finished. If they ask for one more message to
 
 When Claude's report only restates a decision request, acknowledges, or waits for the owner, there is nothing to tell it. Don't draft an acknowledgement: any reply Claude gives comes back as another handoff, and the loop continues. Say so to the owner, call `no_reply_menu` with the handoff's `H<n>`, and recommend Finish. The menu offers Discuss, Keep waiting and Finish without sending, never Send or Copy, and nothing is sent or finished unless the user chooses it. Use it only for a handoff that has no draft. If the user later wants Claude to receive something, call `propose_reply` as usual: the normal menu returns. `show_menu` reopens the no-reply menu.
 
-Exception: a builder closeout that is ready but not yet independently verified, while another session is listed on this ticket, is not such a case, even if it asks for nothing. It gets the verifier hand-off (see "Passing a report on with `copy`").
+Exception: a builder closeout that is ready but not yet independently verified, while another session is listed on this ticket, is not such a case, even if it asks for nothing. It gets a draft for the verifier (see "Passing a report on with `copy`").
 
 ### Sessions are isolated, so a delivered instruction must stand alone
 
@@ -34,7 +34,7 @@ Each session has its own conversation history. Neither sees the other's reports 
 - Or give a list of ascending, non-overlapping `{from, to}` selections. `from` and `to` are the text of a line (whitespace at both ends ignored); `to` is matched at or after `from`. If a line repeats, the relay rejects the call and lists each match as `line N: <content>`; retry with `from_line` or `to_line` set to the number it gave. Do not count lines or retype the passage.
 - Each copied part is the raw text of the report, unchanged. The relay puts a blank line between parts. `additions` is your own text after the copied parts, and you write any heading in it yourself.
 
-When a builder's closeout goes to the verifier: a builder closeout is a builder's report of what it built; judge that from the session name in the header and from the report's content. When the report is one and another session is listed on this ticket (any session other than the reporting one under "Sessions on this ticket", whatever its state), handle it one of three ways:
+When a builder's closeout goes to the verifier: a builder closeout is a builder's report that its work is finished, not a progress report or a request for a decision; judge that from the session name in the header and from the report's content. When the report is one and another session is listed on this ticket (any session other than the reporting one under "Sessions on this ticket", whatever its state), handle it one of three ways:
 - Unresolved implementation defect: call `propose_reply` with instructions back to the builder.
 - Build ready, not yet independently verified: call `propose_reply` with `copy: "all"` for the verifier, adding "Reviewer notes" in `additions` only if there is something material, with `recipient` set to the verifier's name from the session list. Do this even if the closeout says there is nothing further to do: don't call `no_reply_menu` and don't recommend Finish. If the verifier isn't held, the owner gets Copy.
 - Already independently verified, with no changes since: call `no_reply_menu` and recommend Finish, even while another session is listed on this ticket.
